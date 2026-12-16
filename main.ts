@@ -106,9 +106,13 @@ await runBars({
   onBatch(state, batch) {
     for (const fill of batch.fills) if (fill.status === 'filled') filledTrades++;
     for (const bar of batch.bars) {
+      const close = Number(bar.c);
+      // A zero/negative/NaN close would make Math.log NaN/-Infinity and
+      // poison this symbol's gauge for the rest of the run; skip the bar.
+      if (!Number.isFinite(close) || close <= 0) continue;
       let h = logCloses.get(bar.symbol);
       if (h === undefined) logCloses.set(bar.symbol, (h = []));
-      h.push(Math.log(Number(bar.c)));
+      h.push(Math.log(close));
       if (h.length > WINDOW + TREND_BARS + 2) h.shift();
     }
     if (state.warmingUp) return [];
